@@ -330,7 +330,6 @@ dialog.viewer::backdrop { background: #000; }
 .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .mcard{gap:10px}.mcard .mt{flex:1;min-width:0;display:grid;text-align:left}
 .mcard small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mthumb{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
 .mstep{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 8px}
 .mstep.inl{display:inline-flex;gap:8px;margin:0 0 0 6px;vertical-align:middle;text-transform:none;letter-spacing:0}
 .mpers{font-weight:600;min-width:6.5em;text-align:center}
@@ -785,7 +784,7 @@ body.guest #gName { font-size: 16px; }
 .link.danger { color: var(--warn); }
 .swrow > .swicon { flex: none; display: block; width: 44px; text-align: center; font-size: 1.4rem; color: var(--accent); }
 
-/* Essen: Titelbild links in der Karte (halb Bild, halb Text), weitere Bilder als Reihe, Bildnummer im Vollbild */
+/* Essen: Foto vom Essen links in der Karte (halb Bild, halb Text), Bild-Plätze im Bearbeiten, Rezept-Links, Bildnummer im Vollbild */
 .mcard.pic { padding-left: 0; overflow: hidden; min-height: 88px; }
 .mcard .mcover { flex: none; align-self: stretch; width: 36%; max-width: 160px; margin: -12px 0; object-fit: cover; }
 .mpic { position: relative; flex: none; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--line); cursor: pointer; }
