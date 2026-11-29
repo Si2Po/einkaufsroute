@@ -249,6 +249,7 @@ const EN = {
   'Groß ansehen': 'View large',
   'Das Foto vom Essen erscheint in der Übersicht, das Rezept nur hier. Antippen zeigt ein Bild groß.': 'The photo of the meal shows in the overview, the recipe only here. Tap a picture to see it large.',
   'Rezept ansehen': 'View recipe',
+  'Rezept öffnen': 'Open recipe',
   'Kochanleitung': 'Recipe',
   'Essen löschen': 'Delete meal',
   '{n} Zutat auf der Liste': '{n} ingredient on the list',
@@ -707,7 +708,7 @@ const HELP_EN = () => ({
         <li><b>★</b> is the tag for your <b>favorites</b>. Favorites are always at the top of the overview.</li>
         <li><b>Random meal</b> picks one that matches the chosen tags. The dice rolls again.</li>
         <li><b>Press and hold:</b> edit the meal (ingredients, tags, pictures, recipe).</li>
-        <li><b>Pictures:</b> each meal can have a <b>photo of the meal</b> (shown in the overview) and a picture of the <b>recipe</b>, e.g. a screenshot (only inside the meal). Tap a picture to see it large; in full screen, swipe to the other one.</li>
+        <li><b>Pictures:</b> each meal can have a <b>photo of the meal</b> (shown in the overview) and a picture of the <b>recipe</b>, e.g. a screenshot (only inside the meal). Tap a picture to see it large; in full screen, swipe to the other one. If the recipe notes contain a link to a recipe online, it shows up as an “Open recipe” button.</li>
       </ul>`,
   groups: `
       <ul>

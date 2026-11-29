@@ -38,6 +38,19 @@ function showMealPics(m, key) {
   const keys = mealPicKeys(m);
   viewPhotos(keys.map((k) => m[k]), Math.max(0, keys.indexOf(key)));
 }
+// Links in der Kochanleitung (z. B. zu einem Rezept im Netz): Ein Textfeld kann keine Links öffnen, deshalb erscheinen sie
+// zusätzlich als Knopf „Rezept öffnen · chefkoch.de“ (beim Essen und im Bearbeiten). Auch „www.…“ ohne https wird erkannt.
+const ICON_LINK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function stepLinks(m) {
+  const found = (m.steps || '').match(/\b(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+  const links = [...new Set(found.map((u) => u.replace(/[.,;:!?)\]]+$/, '')))].map((u) => {
+    const href = /^https?:/i.test(u) ? u : 'https://' + u;
+    let host;
+    try { host = new URL(href).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
+    return `<a class="link mrecipe" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${ICON_LINK}<span>${T('Rezept öffnen')} · ${esc(host)}</span></a>`;
+  }).join('');
+  return links ? `<div class="mlinks">${links}</div>` : '';
+}
 // Ein Platz im Bearbeiten: Vorschaubild (antippen = groß), daneben hinzufügen/ersetzen und entfernen
 function picSlot(m, key) {
   const url = m[key];
@@ -96,6 +109,7 @@ function mealSheet() {
     ${plainTags(m).length ? `<p class="sheetnote" style="margin:-4px 0 8px">${esc(plainTags(m).join(' · '))}</p>` : ''}
     ${m.photo ? `<img class="mphoto" src="${m.photo}" alt="" data-act="m_picview" data-pic="photo">` : ''}
     ${m.recipe ? `<button type="button" class="link mrecipe" data-act="m_picview" data-pic="recipe">${ICON_CAM}<span>${T('Rezept ansehen')}</span></button>` : ''}
+    ${stepLinks(m)}
     <div class="mstep"><button type="button" class="stepbtn" data-act="m_pm" data-d="-0.5" aria-label="${T('Weniger Personen')}"${ui.mealPortions <= 0.5 ? ' disabled' : ''}>${ICON_MINUS}</button><span class="mpers">${fmtPortions(ui.mealPortions)}</span><button type="button" class="stepbtn" data-act="m_pm" data-d="0.5" aria-label="${T('Mehr Personen')}">${ICON_PLUS_S}</button></div>
     ${m.ing.length ? `<ul class="scrollbox mings">${rows}</ul>` : `<p class="sheetnote">${T('Noch keine Zutaten. Tippe auf „Bearbeiten“.')}</p>`}
     <div class="actions mealacts">
@@ -139,6 +153,7 @@ function mealEditPage() {
       ${picSlot(m, 'photo')}${picSlot(m, 'recipe')}
       <p class="sheetnote" style="margin:0 0 8px">${T('Das Foto vom Essen erscheint in der Übersicht, das Rezept nur hier. Antippen zeigt ein Bild groß.')}</p>
       <textarea id="mSteps" class="notein" rows="5" placeholder="${T('Kochanleitung')}" aria-label="${T('Kochanleitung')}">${esc(m.steps || '')}</textarea>
+      <div id="mStepLinks">${stepLinks(m)}</div>
     </details>
     ${groupLine('meGroup', m.g, ` data-id="${m.id}"`)}
     <div class="actions" style="margin-top:16px">
@@ -272,7 +287,7 @@ document.addEventListener('input', (e) => {
   else if (t.dataset.ing && m) { const i = m.ing.find((x) => x.id === t.dataset.ing); if (i) { i.qty = t.value.trim(); save(); } }
   else if (t.dataset.ingname && m) { const i = m.ing.find((x) => x.id === t.dataset.ingname), v = t.value.trim(); if (i && v) { i.name = v; save(); } } // leer lassen = alter Name bleibt
   else if (t.id === 'mName' && m && t.value.trim()) { m.name = t.value.trim(); save(); }
-  else if (t.id === 'mSteps' && m) { m.steps = t.value; save(); }
+  else if (t.id === 'mSteps' && m) { m.steps = t.value; save(); const l = $('#mStepLinks'); if (l) l.innerHTML = stepLinks(m); } // Links sofort als Knopf zeigen
 });
 document.addEventListener('submit', (e) => {
   const f = e.target, m = mealById(ui.mealId);

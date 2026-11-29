@@ -796,3 +796,5 @@ body.guest #gName { font-size: 16px; }
 .mslot .pl { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
 .mrecipe { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; }
 .mrecipe svg { width: 18px; height: 18px; }
+.mlinks { display: grid; justify-items: start; gap: 2px; margin: 0 0 8px; }
+.mlinks .mrecipe { margin: 0; text-decoration: none; overflow-wrap: anywhere; }
