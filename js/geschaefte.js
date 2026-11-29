@@ -207,6 +207,13 @@ function assignSheet(cat) {
     <button type="button" class="sheetbtn accent" data-act="newzonefor" data-cat="${cat}">${T('Neuer Bereich am Ende der Route')}</button>`);
 }
 function selZoneOrNull() { const st = editStore(); return st ? st.zones.find((z) => z.id === ui.selZone) || null : null; }
+// Ein neuer Bereich heißt erst „Bereich n“. Solange sein Name nicht von Hand geändert wurde (z.auto),
+// folgt er den zugeordneten Kategorien („Obst & Gemüse“, bei mehreren durch Komma getrennt).
+function autoZoneName(st, z) {
+  if (!z.auto) return;
+  const names = z.cats.map((c) => CAT_BY_ID[c]?.name).filter(Boolean);
+  z.name = names.length ? names.join(', ') : T('Bereich {n}', { n: st.zones.indexOf(z) + 1 });
+}
 function catSheet() {
   const st = editStore(), z = selZoneOrNull();
   if (!z) return;

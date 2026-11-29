@@ -433,7 +433,7 @@ document.addEventListener('click', (e) => {
     case 'togplan': S.showPlan = !S.showPlan; ui.drawing = false; ui.view = fitView(st); commit(); break;
     case 'clearbg': st.bg = null; ui.view = fitView(st); commit(); break;
     case 'addzone': {
-      const z = { id: uid(), name: T('Bereich {n}', { n: st.zones.length + 1 }), cats: [], prods: {}, rect: null };
+      const z = { id: uid(), name: T('Bereich {n}', { n: st.zones.length + 1 }), auto: true, cats: [], prods: {}, rect: null }; // auto: Name folgt den Kategorien
       st.zones.push(z); ui.selZone = z.id; ui.drawing = !!S.showPlan; commit(); break;
     }
     case 'selzone':
@@ -445,6 +445,7 @@ document.addEventListener('click', (e) => {
       const z = st.zones[zi], c = el.dataset.cat;
       if (z.cats.includes(c)) { z.cats = z.cats.filter((x) => x !== c); if (st.main && st.main[c] === z.id) delete st.main[c]; }
       else z.cats.push(c);
+      autoZoneName(st, z);
       commit(); catSheet(); keep = true; break;
     }
     case 'setstd': { if (lpFired) { lpFired = false; break; } const z = st.zones[zi]; if (z) { st.main = st.main || {}; sharedCats(st, z).forEach((c) => { st.main[c] = z.id; }); commit(); } break; }
@@ -572,7 +573,7 @@ document.addEventListener('change', async (e) => {
   else if (t.id === 'storeName') { const st = editStore(); if (st && t.value.trim()) { st.name = t.value.trim(); commit(); } }
   else if (t.id === 'zName') {
     const st = editStore(), z = st?.zones.find((z) => z.id === ui.selZone);
-    if (z && t.value.trim()) { z.name = t.value.trim(); commit(); }
+    if (z && t.value.trim()) { z.name = t.value.trim(); delete z.auto; commit(); } // von Hand benannt: folgt nicht mehr den Kategorien
   } else if (t.id === 'bgFile' && t.files[0]) {
     const st = editStore();
     try {
