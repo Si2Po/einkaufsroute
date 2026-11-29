@@ -242,10 +242,16 @@ const EN = {
   '„Basis“ = hast du meist da, wird beim Hinzufügen nicht vorausgewählt.': '“Staple” = you usually have it at home, so it is not preselected when adding.',
   'Zutat, z. B. 200g Nudeln': 'Ingredient, e.g. 200g pasta',
   'Zutat hinzufügen': 'Add ingredient',
-  'Foto und Kochanleitung (optional)': 'Photo and recipe (optional)',
-  'Foto ersetzen': 'Replace photo',
-  'Foto hinzufügen': 'Add photo',
-  'Foto entfernen': 'Remove photo',
+  'Bilder und Kochanleitung (optional)': 'Pictures and recipe (optional)',
+  'Bild hinzufügen': 'Add picture',
+  'Bild antippen: groß ansehen, als Titelbild verwenden oder löschen. Nur das Titelbild (★) erscheint in der Übersicht.': 'Tap a picture to view it large, use it as cover or delete it. Only the cover (★) shows in the overview.',
+  'Titelbild': 'Cover picture',
+  'Bild': 'Picture',
+  'Groß ansehen': 'View large',
+  'Als Titelbild verwenden': 'Use as cover',
+  'Nicht mehr als Titelbild': 'Remove as cover',
+  'Bild löschen': 'Delete picture',
+  'Höchstens {n} Bilder pro Essen': 'At most {n} pictures per meal',
   'Kochanleitung': 'Recipe',
   'Essen löschen': 'Delete meal',
   '{n} Zutat auf der Liste': '{n} ingredient on the list',
@@ -703,7 +709,8 @@ const HELP_EN = () => ({
           If you tap a tag at the top, you only see meals with this tag (with several tags, only those that have all of them). Use + to create new tags.</li>
         <li><b>★</b> is the tag for your <b>favorites</b>. Favorites are always at the top of the overview.</li>
         <li><b>Random meal</b> picks one that matches the chosen tags. The dice rolls again.</li>
-        <li><b>Press and hold:</b> edit the meal (ingredients, tags, photo, recipe).</li>
+        <li><b>Press and hold:</b> edit the meal (ingredients, tags, pictures, recipe).</li>
+        <li><b>Pictures:</b> you can attach up to 6 pictures, e.g. a photo of the dish and a screenshot of the recipe. The <b>cover picture</b> (★) shows in the overview, the others only inside the meal. Tap a picture to see it large; in full screen, swipe to the next one.</li>
       </ul>`,
   groups: `
       <ul>

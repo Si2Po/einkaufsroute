@@ -4,21 +4,39 @@
 // ---------- Wisch-Gesten für Sheets ----------
 // Überall auf dem Display: hoch = Details (Kategorie, Bereich) folgen dem Finger und blenden ein, runter = ausblenden, danach schließen.
 // Ohne Detailbereich (andere Sheets): runter = schließen.
-// Foto im Vollbild: Tippen, ✕ oder nach unten wischen schließt
-function viewPhoto(src) {
+// Fotos im Vollbild: Tippen, ✕ oder nach unten wischen schließt. Bei mehreren Bildern (z. B. Bilder eines Essens)
+// wechselt Wischen nach links/rechts das Bild, unten steht „2 / 4“.
+const viewer = { urls: [], i: 0 };
+function viewPhoto(src) { viewPhotos([src], 0); }
+function viewPhotos(urls, start = 0) {
   let v = $('#viewer');
   if (!v) {
     v = document.createElement('dialog');
     v.id = 'viewer'; v.className = 'viewer';
     document.body.append(v);
-    let y0 = null;
-    v.addEventListener('click', () => v.close());
-    v.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
-    v.addEventListener('pointerup', (e) => { if (y0 !== null && e.clientY - y0 > 80) { ui.sheetDragT = Date.now(); v.close(); } y0 = null; });
+    let x0 = null, y0 = null, moved = false;
+    v.addEventListener('click', () => { if (!moved) v.close(); moved = false; }); // nach einem Wisch kein Schließen
+    v.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; moved = false; });
+    v.addEventListener('pointerup', (e) => {
+      if (y0 === null) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = y0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && viewer.urls.length > 1) {
+        moved = true;
+        viewer.i = (viewer.i + (dx < 0 ? 1 : -1) + viewer.urls.length) % viewer.urls.length;
+        showViewerImage(v);
+      } else if (dy > 80) { ui.sheetDragT = Date.now(); v.close(); }
+    });
     v.addEventListener('close', () => { v.innerHTML = ''; });
   }
-  v.innerHTML = `<img src="${src}" alt="${T('Foto')}"><button type="button" class="vx" aria-label="${T('Schließen')}">×</button>`;
-  v.showModal();
+  viewer.urls = urls; viewer.i = start;
+  showViewerImage(v);
+  if (!v.open) v.showModal();
+}
+function showViewerImage(v) {
+  const n = viewer.urls.length;
+  v.innerHTML = `<img src="${viewer.urls[viewer.i]}" alt="${T('Foto')}"><button type="button" class="vx" aria-label="${T('Schließen')}">×</button>`
+    + (n > 1 ? `<span class="vcount">${viewer.i + 1} / ${n}</span>` : '');
 }
 function bindSheetGestures() {
   const d = dlg();
