@@ -4,9 +4,12 @@
 // ---------- Wisch-Gesten für Sheets ----------
 // Überall auf dem Display: hoch = Details (Kategorie, Bereich) folgen dem Finger und blenden ein, runter = ausblenden, danach schließen.
 // Ohne Detailbereich (andere Sheets): runter = schließen.
-// Fotos im Vollbild: Tippen, ✕ oder nach unten wischen schließt. Bei mehreren Bildern (z. B. Bilder eines Essens)
-// wechselt Wischen nach links/rechts das Bild, unten steht „2 / 4“.
-const viewer = { urls: [], i: 0 };
+// Fotos im Vollbild. Nicht gezoomt: Tippen, ✕ oder nach unten wischen schließt; bei mehreren Bildern (z. B. Foto und Rezept
+// eines Essens) wechselt Wischen nach links/rechts das Bild, unten steht „1 / 2“.
+// Zoomen: zwei Finger auseinander (bis 5×) oder doppelt tippen (2,5× an dieser Stelle, nochmal = zurück). Gezoomt verschiebt
+// ein Finger den Ausschnitt; Wischen und Schließen per Tippen sind dann aus, nur ✕ schließt.
+// Das normale Zoomen von Safari ist hier aus (touch-action: none), weil die Wisch-Gesten sonst nicht gingen.
+const viewer = { urls: [], i: 0, s: 1, tx: 0, ty: 0 };
 function viewPhoto(src) { viewPhotos([src], 0); }
 function viewPhotos(urls, start = 0) {
   let v = $('#viewer');
@@ -14,20 +17,7 @@ function viewPhotos(urls, start = 0) {
     v = document.createElement('dialog');
     v.id = 'viewer'; v.className = 'viewer';
     document.body.append(v);
-    let x0 = null, y0 = null, moved = false;
-    v.addEventListener('click', () => { if (!moved) v.close(); moved = false; }); // nach einem Wisch kein Schließen
-    v.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; moved = false; });
-    v.addEventListener('pointerup', (e) => {
-      if (y0 === null) return;
-      const dx = e.clientX - x0, dy = e.clientY - y0;
-      x0 = y0 = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && viewer.urls.length > 1) {
-        moved = true;
-        viewer.i = (viewer.i + (dx < 0 ? 1 : -1) + viewer.urls.length) % viewer.urls.length;
-        showViewerImage(v);
-      } else if (dy > 80) { ui.sheetDragT = Date.now(); v.close(); }
-    });
-    v.addEventListener('close', () => { v.innerHTML = ''; });
+    bindViewer(v);
   }
   viewer.urls = urls; viewer.i = start;
   showViewerImage(v);
@@ -35,8 +25,90 @@ function viewPhotos(urls, start = 0) {
 }
 function showViewerImage(v) {
   const n = viewer.urls.length;
-  v.innerHTML = `<img src="${viewer.urls[viewer.i]}" alt="${T('Foto')}"><button type="button" class="vx" aria-label="${T('Schließen')}">×</button>`
+  viewer.s = 1; viewer.tx = 0; viewer.ty = 0;
+  v.innerHTML = `<img src="${viewer.urls[viewer.i]}" alt="${T('Foto')}" draggable="false"><button type="button" class="vx" aria-label="${T('Schließen')}">×</button>`
     + (n > 1 ? `<span class="vcount">${viewer.i + 1} / ${n}</span>` : '');
+}
+// Zoom anwenden; der Ausschnitt darf nicht über den Bildrand hinaus verschoben werden
+function viewerTransform(v, animate) {
+  const img = v.querySelector('img');
+  if (!img) return;
+  const mx = (viewer.s - 1) * innerWidth / 2, my = (viewer.s - 1) * innerHeight / 2;
+  viewer.tx = Math.max(-mx, Math.min(mx, viewer.tx));
+  viewer.ty = Math.max(-my, Math.min(my, viewer.ty));
+  img.style.transition = animate ? 'transform .2s' : 'none';
+  img.style.transform = viewer.s === 1 ? '' : `translate(${viewer.tx}px, ${viewer.ty}px) scale(${viewer.s})`;
+}
+// Zoomen so, dass der Bildpunkt unter „from“ (Bildschirm) danach unter „to“ liegt (Mittelpunkt des Bildschirms = Zoom-Mitte)
+function viewerZoomAt(s, from, to, base) {
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  viewer.s = Math.max(1, Math.min(5, s));
+  viewer.tx = to.x - cx - viewer.s * (from.x - cx - base.tx) / base.s;
+  viewer.ty = to.y - cy - viewer.s * (from.y - cy - base.ty) / base.s;
+}
+function bindViewer(v) {
+  const pts = new Map();
+  let start = null, gesture = '', lastTap = 0, tapT = null;
+  const mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  // Ausgangslage merken, sobald sich die Zahl der Finger ändert
+  const begin = () => {
+    start = { s: viewer.s, tx: viewer.tx, ty: viewer.ty };
+    if (pts.size === 2) { start.mid = mid(); start.dist = dist(); gesture = 'pinch'; }
+    else if (pts.size === 1) { start.p = { ...[...pts.values()][0] }; }
+  };
+  v.addEventListener('click', (e) => { if (e.target.closest('.vx')) v.close(); }); // Tippen aufs Bild regeln die Zeiger-Ereignisse
+  v.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.vx')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) gesture = '';
+    begin();
+  });
+  v.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && start.dist) {
+      viewerZoomAt(start.s * dist() / start.dist, start.mid, mid(), start);
+      viewerTransform(v);
+    } else if (pts.size === 1 && start.p) {
+      const p = [...pts.values()][0], dx = p.x - start.p.x, dy = p.y - start.p.y;
+      if (!gesture && Math.hypot(dx, dy) > 10) gesture = viewer.s > 1 ? 'pan' : 'swipe';
+      if (gesture === 'pan') { viewer.tx = start.tx + dx; viewer.ty = start.ty + dy; viewerTransform(v); }
+    }
+  });
+  const end = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    const last = pts.get(e.pointerId);
+    pts.delete(e.pointerId);
+    if (pts.size) { begin(); return; } // ein Finger bleibt liegen: mit ihm weiter verschieben
+    if (gesture === 'pinch' || gesture === 'pan') {
+      if (viewer.s < 1.05) { viewer.s = 1; viewer.tx = viewer.ty = 0; viewerTransform(v, true); }
+      return;
+    }
+    const dx = last.x - start.p.x, dy = last.y - start.p.y;
+    if (gesture === 'swipe') {
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) && viewer.urls.length > 1) {
+        viewer.i = (viewer.i + (dx < 0 ? 1 : -1) + viewer.urls.length) % viewer.urls.length;
+        showViewerImage(v);
+      } else if (dy > 80) { ui.sheetDragT = Date.now(); v.close(); }
+      return;
+    }
+    // Tippen: doppelt = zoomen bzw. zurück, einmal (nicht gezoomt) = schließen, kurz abwarten, ob ein zweites kommt
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      clearTimeout(tapT); lastTap = 0;
+      if (viewer.s > 1) { viewer.s = 1; viewer.tx = viewer.ty = 0; }
+      else viewerZoomAt(2.5, last, last, { s: 1, tx: 0, ty: 0 });
+      viewerTransform(v, true);
+      return;
+    }
+    lastTap = now;
+    clearTimeout(tapT);
+    tapT = setTimeout(() => { if (viewer.s === 1 && v.open) v.close(); }, 300);
+  };
+  v.addEventListener('pointerup', end);
+  v.addEventListener('pointercancel', end);
+  v.addEventListener('close', () => { v.innerHTML = ''; pts.clear(); clearTimeout(tapT); });
 }
 function bindSheetGestures() {
   const d = dlg();
