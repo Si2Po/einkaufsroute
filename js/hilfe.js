@@ -127,7 +127,7 @@ function helpPage() {
         <li><b>★</b> ist der Tag für deine <b>Favoriten</b>. Favoriten stehen in der Übersicht immer oben.</li>
         <li><b>Zufälliges Essen</b> wählt eins aus, passend zu den gewählten Tags. Der Würfel würfelt neu.</li>
         <li><b>Gedrückt halten:</b> Essen bearbeiten (Zutaten, Tags, Bilder, Kochanleitung).</li>
-        <li><b>Bilder:</b> Du kannst bis zu 6 Bilder anhängen, z. B. ein Foto vom Essen und einen Screenshot vom Rezept. Das <b>Titelbild</b> (★) erscheint in der Übersicht, die anderen nur im Essen. Antippen zeigt ein Bild groß, im Vollbild wischst du zum nächsten.</li>
+        <li><b>Bilder:</b> Jedes Essen kann ein <b>Foto vom Essen</b> (erscheint in der Übersicht) und ein Bild vom <b>Rezept</b> haben, z. B. einen Screenshot (nur im Essen). Antippen zeigt ein Bild groß, im Vollbild wischst du zum anderen.</li>
       </ul>`),
     helpTopic(T('Gruppen'), en ? en.groups : `
       <ul>

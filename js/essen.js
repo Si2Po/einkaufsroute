@@ -29,58 +29,22 @@ function scaleQty(qty, f) {
   return fmtNum(v) + m[2];
 }
 // ---------- Bilder eines Essens ----------
-// m.photo = Titelbild (erscheint in der Übersicht links in der Karte, wie früher das eine Foto),
-// m.pics = weitere Bilder [{ id, url }], z. B. ein Rezept-Screenshot. Die erscheinen nur im Essen selbst.
-// Weitere Bilder werden größer gespeichert (1600 statt 900 Pixel), damit Text darauf lesbar bleibt.
-const MAX_PICS = 6, COVER_ID = 'titel';
-function mealPics(m) {
-  const pics = m.pics || [];
-  return m.photo ? [{ id: COVER_ID, url: m.photo, cover: true }, ...pics] : [...pics];
+// Zwei feste Plätze: m.photo = Foto vom Essen (erscheint in der Übersicht links in der Karte),
+// m.recipe = Bild vom Rezept, z. B. ein Screenshot (nur im Essen selbst, größer gespeichert, damit die Schrift lesbar bleibt).
+const MEAL_PICS = { photo: { label: 'Foto vom Essen', px: 900 }, recipe: { label: 'Rezept', px: 1600 } };
+const mealPicKeys = (m) => Object.keys(MEAL_PICS).filter((k) => m[k]);
+// Vollbild mit allen Bildern des Essens, beginnend bei diesem (Wischen wechselt zum anderen)
+function showMealPics(m, key) {
+  const keys = mealPicKeys(m);
+  viewPhotos(keys.map((k) => m[k]), Math.max(0, keys.indexOf(key)));
 }
-function picStrip(pics, act) {
-  return `<div class="mpics">${pics.map((p) => `<button type="button" class="mpic" data-act="${act}" data-pic="${p.id}" aria-label="${T(p.cover ? 'Titelbild' : 'Bild')}"><img src="${p.url}" alt="">${p.cover ? '<span class="mstar" aria-hidden="true">★</span>' : ''}</button>`).join('')}</div>`;
-}
-function showMealPics(m, picId) {
-  const pics = mealPics(m);
-  viewPhotos(pics.map((p) => p.url), Math.max(0, pics.findIndex((p) => p.id === picId)));
-}
-function picSheet(m, picId) {
-  const p = mealPics(m).find((x) => x.id === picId);
-  if (!p) return;
-  openSheet(`<div class="sheettitle">${T(p.cover ? 'Titelbild' : 'Bild')}</div>
-    <img class="mphoto" src="${p.url}" alt="" data-act="m_picview" data-pic="${p.id}">
-    <button type="button" class="sheetbtn" data-act="m_picview" data-pic="${p.id}">${T('Groß ansehen')}</button>
-    <button type="button" class="sheetbtn" data-act="m_cover" data-pic="${p.id}">${T(p.cover ? 'Nicht mehr als Titelbild' : 'Als Titelbild verwenden')}</button>
-    <button type="button" class="sheetbtn danger" data-act="m_picdel" data-pic="${p.id}">${T('Bild löschen')}</button>`);
-}
-// Titelbild umschalten: ein weiteres Bild wird Titelbild (das alte rückt zu den weiteren Bildern), oder das Titelbild
-// wird zu einem normalen Bild (dann zeigt die Übersicht keins).
-function toggleCover(m, picId) {
-  m.pics = m.pics || [];
-  if (picId === COVER_ID) {
-    if (m.photo) m.pics.unshift({ id: uid(), url: m.photo });
-    m.photo = null;
-    return;
-  }
-  const p = m.pics.find((x) => x.id === picId);
-  if (!p) return;
-  m.pics = m.pics.filter((x) => x !== p);
-  if (m.photo) m.pics.unshift({ id: uid(), url: m.photo });
-  m.photo = p.url;
-}
-function deletePic(m, picId) {
-  if (picId === COVER_ID) m.photo = null;
-  else m.pics = (m.pics || []).filter((x) => x.id !== picId);
-}
-// Neue Bilder: Hat das Essen noch kein Titelbild, wird das erste davon Titelbild.
-async function addMealPics(m, files) {
-  for (const f of files) {
-    if (mealPics(m).length >= MAX_PICS) { toast(T('Höchstens {n} Bilder pro Essen', { n: MAX_PICS })); break; }
-    try {
-      if (!m.photo && !(m.pics || []).length) m.photo = (await photoToDataUrl(f, 900)).url;
-      else (m.pics = m.pics || []).push({ id: uid(), url: (await photoToDataUrl(f, 1600)).url });
-    } catch (_) { /* Bild nicht lesbar */ }
-  }
+// Ein Platz im Bearbeiten: Vorschaubild (antippen = groß), daneben hinzufügen/ersetzen und entfernen
+function picSlot(m, key) {
+  const url = m[key];
+  return `<div class="mslot"><span class="pl">${T(MEAL_PICS[key].label)}</span>
+    ${url ? `<button type="button" class="mpic" data-act="m_picview" data-pic="${key}" aria-label="${T('Groß ansehen')}"><img src="${url}" alt=""></button>` : ''}
+    <label for="mPic_${key}" class="bgadd">${ICON_CAM}<span>${T(url ? 'Ersetzen' : 'Hinzufügen')}</span></label><input type="file" id="mPic_${key}" data-pic="${key}" accept="image/*" hidden>
+    ${url ? `<button type="button" class="chipbtn" data-act="m_picdel" data-pic="${key}" aria-label="${T('Bild entfernen')}">×</button>` : ''}</div>`;
 }
 
 function mealCard(m) {
@@ -130,8 +94,8 @@ function mealSheet() {
   const rows = ingSorted(m).map((i) => `<li><label class="mrow"><input type="checkbox" data-act="m_pick" data-id="${i.id}"${ui.mealPick.has(i.id) ? ' checked' : ''}><span class="mn">${esc(i.name)}${i.basic ? ` <small class="basic">${T('Basis')}</small>` : ''}</span><span class="mq">${esc(scaleQty(i.qty, f))}</span></label></li>`).join('');
   openSheet(`<div class="sheettitle">${esc(m.name)}<button type="button" class="favbtn${isFav(m) ? ' on' : ''}" data-act="m_fav" aria-pressed="${isFav(m)}" aria-label="${T('Favorit')}">${isFav(m) ? '★' : '☆'}</button></div>
     ${plainTags(m).length ? `<p class="sheetnote" style="margin:-4px 0 8px">${esc(plainTags(m).join(' · '))}</p>` : ''}
-    ${m.photo ? `<img class="mphoto" src="${m.photo}" alt="" data-act="m_picview" data-pic="${COVER_ID}">` : ''}
-    ${(m.pics || []).length ? picStrip(m.pics, 'm_picview') : ''}
+    ${m.photo ? `<img class="mphoto" src="${m.photo}" alt="" data-act="m_picview" data-pic="photo">` : ''}
+    ${m.recipe ? `<button type="button" class="link mrecipe" data-act="m_picview" data-pic="recipe">${ICON_CAM}<span>${T('Rezept ansehen')}</span></button>` : ''}
     <div class="mstep"><button type="button" class="stepbtn" data-act="m_pm" data-d="-0.5" aria-label="${T('Weniger Personen')}"${ui.mealPortions <= 0.5 ? ' disabled' : ''}>${ICON_MINUS}</button><span class="mpers">${fmtPortions(ui.mealPortions)}</span><button type="button" class="stepbtn" data-act="m_pm" data-d="0.5" aria-label="${T('Mehr Personen')}">${ICON_PLUS_S}</button></div>
     ${m.ing.length ? `<ul class="scrollbox mings">${rows}</ul>` : `<p class="sheetnote">${T('Noch keine Zutaten. Tippe auf „Bearbeiten“.')}</p>`}
     <div class="actions mealacts">
@@ -158,7 +122,6 @@ function mealEditPage() {
   const m = mealById(ui.mealId);
   if (!m) return;
   const tags = [...new Set([...allTags(), ...m.tags, ...DEFAULT_TAGS])];
-  const pics = mealPics(m);
   const ings = ingSorted(m).map((i) => `<li class="ming"><input class="mqty" data-ing="${i.id}" value="${esc(i.qty || '')}" placeholder="${T('Menge')}" aria-label="${esc(T('Menge für {name}', { name: i.name }))}" autocomplete="off" autocapitalize="off" enterkeyhint="done"><input class="mname" data-ingname="${i.id}" value="${esc(i.name)}" aria-label="${T('Name der Zutat')}" autocomplete="off" enterkeyhint="done"><button type="button" class="chipbtn basicbtn${i.basic ? ' on' : ''}" data-act="m_basic" data-id="${i.id}" aria-pressed="${!!i.basic}">${T('Basis')}</button><button type="button" class="chipbtn" data-act="m_deling" data-id="${i.id}" aria-label="${esc(T('{name} entfernen', { name: i.name }))}">×</button></li>`).join('');
   const mid = m.id;
   openPage('meal:' + mid, T('Essen bearbeiten'), `
@@ -172,10 +135,9 @@ function mealEditPage() {
     ${m.ing.length ? `<ul class="scrollbox mings edit">${ings}</ul>` : ''}
     <form id="mIngForm" class="add" autocomplete="off" style="margin:8px 0 0"><input id="mIng" placeholder="${T('Zutat, z. B. 200g Nudeln')}" aria-label="${T('Zutat hinzufügen')}"><button type="submit" class="plus" aria-label="${T('Hinzufügen')}">${ICON_PLUS}</button></form>
     <div id="mIngSugg" class="sugg inl" role="listbox" aria-label="${T('Vorschläge')}" hidden></div>
-    <details class="mmore"${pics.length || m.steps ? ' open' : ''}><summary>${T('Bilder und Kochanleitung (optional)')}</summary>
-      ${pics.length ? picStrip(pics, 'm_picsheet') : ''}
-      ${pics.length < MAX_PICS ? `<div class="bgrow"><label for="mPhoto" class="bgadd">${ICON_CAM}<span>${T('Bild hinzufügen')}</span></label><input type="file" id="mPhoto" accept="image/*" multiple hidden></div>` : ''}
-      ${pics.length ? `<p class="sheetnote" style="margin:0 0 8px">${T('Bild antippen: groß ansehen, als Titelbild verwenden oder löschen. Nur das Titelbild (★) erscheint in der Übersicht.')}</p>` : ''}
+    <details class="mmore"${m.photo || m.recipe || m.steps ? ' open' : ''}><summary>${T('Bilder und Kochanleitung (optional)')}</summary>
+      ${picSlot(m, 'photo')}${picSlot(m, 'recipe')}
+      <p class="sheetnote" style="margin:0 0 8px">${T('Das Foto vom Essen erscheint in der Übersicht, das Rezept nur hier. Antippen zeigt ein Bild groß.')}</p>
       <textarea id="mSteps" class="notein" rows="5" placeholder="${T('Kochanleitung')}" aria-label="${T('Kochanleitung')}">${esc(m.steps || '')}</textarea>
     </details>
     ${groupLine('meGroup', m.g, ` data-id="${m.id}"`)}
@@ -297,9 +259,7 @@ document.addEventListener('click', (e) => {
     }
     case 'm_deling': if (m) { m.ing = m.ing.filter((x) => x.id !== id); save(); mealEditPage(); } break;
     case 'm_picview': if (m) showMealPics(m, el.dataset.pic); break;
-    case 'm_picsheet': if (m) picSheet(m, el.dataset.pic); break;
-    case 'm_cover': if (m) { toggleCover(m, el.dataset.pic); closeSheet(); save(); mealEditPage(); } break;
-    case 'm_picdel': if (m) { deletePic(m, el.dataset.pic); closeSheet(); save(); mealEditPage(); } break;
+    case 'm_picdel': if (m && MEAL_PICS[el.dataset.pic]) { m[el.dataset.pic] = null; save(); mealEditPage(); } break;
     case 'm_del':
       if (!ui.confirmMeal) { ui.confirmMeal = true; mealEditPage(); break; }
       S.meals = meals().filter((x) => x !== m); ui.confirmMeal = false; popPages(1); commit(); break;
@@ -336,9 +296,9 @@ document.addEventListener('submit', (e) => {
 }, true);
 document.addEventListener('change', async (e) => {
   const t = e.target, m = mealById(ui.mealId);
-  if (t.id === 'mPhoto' && t.files.length && m) {
-    await addMealPics(m, [...t.files]);
-    save(); mealEditPage();
+  const key = t.dataset?.pic;
+  if (t.id === 'mPic_' + key && MEAL_PICS[key] && t.files[0] && m) {
+    try { m[key] = (await photoToDataUrl(t.files[0], MEAL_PICS[key].px)).url; save(); mealEditPage(); } catch (_) { /* Bild nicht lesbar */ }
   }
 });
 

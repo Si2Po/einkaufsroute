@@ -243,15 +243,12 @@ const EN = {
   'Zutat, z. B. 200g Nudeln': 'Ingredient, e.g. 200g pasta',
   'Zutat hinzufügen': 'Add ingredient',
   'Bilder und Kochanleitung (optional)': 'Pictures and recipe (optional)',
-  'Bild hinzufügen': 'Add picture',
-  'Bild antippen: groß ansehen, als Titelbild verwenden oder löschen. Nur das Titelbild (★) erscheint in der Übersicht.': 'Tap a picture to view it large, use it as cover or delete it. Only the cover (★) shows in the overview.',
-  'Titelbild': 'Cover picture',
-  'Bild': 'Picture',
+  'Foto vom Essen': 'Photo of the meal',
+  'Rezept': 'Recipe',
+  'Bild entfernen': 'Remove picture',
   'Groß ansehen': 'View large',
-  'Als Titelbild verwenden': 'Use as cover',
-  'Nicht mehr als Titelbild': 'Remove as cover',
-  'Bild löschen': 'Delete picture',
-  'Höchstens {n} Bilder pro Essen': 'At most {n} pictures per meal',
+  'Das Foto vom Essen erscheint in der Übersicht, das Rezept nur hier. Antippen zeigt ein Bild groß.': 'The photo of the meal shows in the overview, the recipe only here. Tap a picture to see it large.',
+  'Rezept ansehen': 'View recipe',
   'Kochanleitung': 'Recipe',
   'Essen löschen': 'Delete meal',
   '{n} Zutat auf der Liste': '{n} ingredient on the list',
@@ -710,7 +707,7 @@ const HELP_EN = () => ({
         <li><b>★</b> is the tag for your <b>favorites</b>. Favorites are always at the top of the overview.</li>
         <li><b>Random meal</b> picks one that matches the chosen tags. The dice rolls again.</li>
         <li><b>Press and hold:</b> edit the meal (ingredients, tags, pictures, recipe).</li>
-        <li><b>Pictures:</b> you can attach up to 6 pictures, e.g. a photo of the dish and a screenshot of the recipe. The <b>cover picture</b> (★) shows in the overview, the others only inside the meal. Tap a picture to see it large; in full screen, swipe to the next one.</li>
+        <li><b>Pictures:</b> each meal can have a <b>photo of the meal</b> (shown in the overview) and a picture of the <b>recipe</b>, e.g. a screenshot (only inside the meal). Tap a picture to see it large; in full screen, swipe to the other one.</li>
       </ul>`,
   groups: `
       <ul>
