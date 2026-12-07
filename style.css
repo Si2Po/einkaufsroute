@@ -131,6 +131,8 @@ button { cursor: pointer; }
 .card { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .card small { color: var(--muted); display: block; }
 .card .go { color: var(--accent); font-weight: 700; }
+.quickzones { display: block; margin-top: 12px; }
+.quickzones p { margin: 0 0 10px; color: var(--muted); }
 .hint { color: var(--muted); font-size: .85rem; margin: 0; flex: 1; min-width: 0; }
 .hint.live { color: var(--accent); font-weight: 600; }
 .plan { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); touch-action: none; }

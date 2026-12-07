@@ -10,6 +10,8 @@ const EN = {
   'Alles erledigt.': 'All done.',
   'Die Liste ist leer.': 'The list is empty.',
   'Erledigt ({n})': 'Done ({n})',
+  'Neu auf der Liste: {names}': 'New on the list: {names}',
+  '{n} neu auf der Liste: {names}': '{n} new on the list: {names}',
   'Erledigte entfernen': 'Remove done items',
   'Tippen: abhaken · Gedrückt halten: bearbeiten · Halten und ziehen: {w}': 'Tap: check off · Press and hold: edit · Hold and drag: {w}',
   'verschieben': 'move',
@@ -204,6 +206,9 @@ const EN = {
   'auf der Liste': 'on the list',
   'Die Einführung erscheint wieder in Liste, Essen und Geschäfte.': 'The introduction will appear again in List, Meals and Stores.',
   'Bereich {n}': 'Area {n}',
+  'Schneller Start: ein Bereich je Kategorie. Danach bringst du sie nur noch in die Reihenfolge deines Laufwegs.': 'Quick start: one area per category. Then just put them in the order of your route.',
+  'Bereiche aus Kategorien anlegen': 'Create areas from categories',
+  '{n} Bereiche angelegt': '{n} areas created',
   '„{name}“ ist jetzt in „{group}“': '“{name}” is now in “{group}”',
   // ---------- js/essen.js ----------
   'Nudeln': 'Pasta',

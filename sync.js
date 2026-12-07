@@ -315,8 +315,9 @@ function upsertIn(arr, ent) {
 }
 const removeWhere = (arr, fn) => { const i = arr.findIndex(fn); if (i >= 0) arr.splice(i, 1); };
 
-// rows: Zeilen der Gruppe g vom Server; pending: Dokument-IDs mit noch nicht hochgeladener lokaler Änderung
-async function applyRows(rows, pending, g) {
+// rows: Zeilen der Gruppe g vom Server; pending: Dokument-IDs mit noch nicht hochgeladener lokaler Änderung;
+// fresh (optional): sammelt neue, offene Einträge von anderen (für den Hinweis „Neu auf der Liste“)
+async function applyRows(rows, pending, g, fresh) {
   const touched = [], known = gsOf(g).known;
   snapshot();
   S.gcats = S.gcats || {}; S.gset = S.gset || {};
@@ -360,6 +361,7 @@ async function applyRows(rows, pending, g) {
     } else if (r.kind === 'item') {
       const l = S.lists.find((x) => x.id === _list);
       if (!l) continue;
+      if (fresh && !ent.done && !S.lists.some((o) => (o.items || []).some((x) => x.id === ent.id))) fresh.push({ name: ent.name || '', lid: l.id });
       S.lists.forEach((o) => { if (o !== l) removeWhere(o.items, (x) => x.id === ent.id); });   // Eintrag in andere Liste verschoben
       // Woanders abgehakt (anderes Gerät, Uhr, Gast-Ansicht): Kauf für die Vorschläge nachtragen. Der Zeitpunkt dt ist überall
       // derselbe, deshalb zählt nichts doppelt (js/historie.js, histAdd). Neues geht beim nächsten Durchgang hoch (sync.dirty).
@@ -441,11 +443,12 @@ async function syncRun() {
     }
     // Holen
     let touched = [];
+    const fresh = [];
     for (const g of groups) {
       const rows = [...await catchUpRows(g), ...await pullRows(g)];
       const pending = new Set();
       if (sync.ver !== v0 || sync.dirty) { const cur = (await buildDocs()).get(g) || new Map(), known = gsOf(g).known; for (const [id, d] of cur) { const k = known[id]; if (!k || k.h !== d.h) pending.add(id); } }
-      touched = touched.concat(await applyRows(rows, pending, g));
+      touched = touched.concat(await applyRows(rows, pending, g, fresh));
       for (const r of rows) if (r.updated_at && (!gsOf(g).cursor || r.updated_at > gsOf(g).cursor)) gsOf(g).cursor = r.updated_at;
       gsOf(g).at = Date.now(); // zuletzt vollständig abgeglichen (für catchUpRows)
     }
@@ -463,6 +466,7 @@ async function syncRun() {
     persistSync();
     sync.status = 'ok'; sync.err = ''; sync.last = Date.now();
     if (changed) renderSoon();
+    freshNote(fresh);
   } catch (e) {
     groupsRun = 0; // nach einem Fehler beim nächsten Mal die Gruppenliste neu holen (z. B. Gruppe auf anderem Gerät verlassen)
     sync.status = isOffline(e) ? 'offline' : (sync.sess ? 'err' : 'out');
@@ -472,6 +476,19 @@ async function syncRun() {
     sync.busy = false; paintStatus();
     if (sync.again) { sync.again = false; setTimeout(syncRun, 300); }
   }
+}
+// Hinweis, wenn über den Abgleich neue Einträge dazukamen (andere Mitglieder, Uhr, Gast-Ansicht). Kommt meist beim Öffnen der App.
+function freshNote(fresh) {
+  if (!fresh.length || document.visibilityState !== 'visible') return;
+  const t = document.getElementById('toast'); // ein offenes „Rückgängig“ nicht verdrängen
+  try { if (t && t.querySelector('.toastbtn') && t.matches(':popover-open')) return; } catch (_) { /* ohne Popover: egal */ }
+  const names = fresh.slice(0, 3).map((x) => x.name).join(', ') + (fresh.length > 3 ? ' …' : '');
+  let msg = fresh.length === 1 ? T('Neu auf der Liste: {names}', { names }) : T('{n} neu auf der Liste: {names}', { n: fresh.length, names });
+  // Alles auf genau einer anderen Liste als der offenen: deren Namen dazuschreiben
+  const lids = new Set(fresh.map((x) => x.lid));
+  const other = lids.size === 1 && !lids.has(S.listId) ? S.lists.find((l) => l.id === fresh[0].lid) : null;
+  if (other) msg += ` (${other.name})`;
+  toast(msg);
 }
 function renderSoon() {
   const a = document.activeElement;

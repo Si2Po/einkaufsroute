@@ -133,8 +133,13 @@ function viewEditor() {
     const shared = st.zones.some((o) => o !== z && o.cats.includes(c));
     return (shared && st.zones[defaultZoneIdx(st, c)] === z ? '★ ' : '') + CAT_BY_ID[c].name;
   }).join(', ') || T('keine Kategorie');
+  // Zweite Zeile: Kategorien (fällt weg, wenn der Name schon genau das sagt) und ggf. „nicht eingezeichnet“
+  const zoneSub = (z, cats) => {
+    const sub = [cats !== z.name ? cats : '', z.rect || !S.showPlan ? '' : T('nicht eingezeichnet')].filter(Boolean).join(' · ');
+    return sub ? `<small>${esc(sub)}</small>` : '';
+  };
   const zlist = st.zones.map((z, i) => `<li class="zli" data-zid="${z.id}" data-key="${z.id}"><button type="button" class="zitem" data-act="selzone" data-id="${z.id}" aria-pressed="${z.id === ui.selZone}">
-      <span class="badge">${i + 1}</span><span class="zn"><strong>${esc(z.name)}</strong><small>${esc(catNames(z))}${z.rect || !S.showPlan ? '' : ' · ' + T('nicht eingezeichnet')}</small></span></button>
+      <span class="badge">${i + 1}</span><span class="zn"><strong>${esc(z.name)}</strong>${zoneSub(z, catNames(z))}</span></button>
       </li>${z.id === ui.selZone ? '<!--PANEL-->' : ''}`).join('');
   let panel = '';
   if (sel) {
@@ -169,7 +174,19 @@ function viewEditor() {
     </div>` : ''}
     <div class="planbar">${bar}</div>
     ${ui.wiggle === 'zones' ? wiggleBar() : ''}
-    <ul class="zlist${ui.wiggle === 'zones' ? ' wiggle' : ''}">${zlist.replace('<!--PANEL-->', panel && ui.wiggle !== 'zones' ? `<li class="zpanelli">${panel}</li>` : '')}</ul>`;
+    <ul class="zlist${ui.wiggle === 'zones' ? ' wiggle' : ''}">${zlist.replace('<!--PANEL-->', panel && ui.wiggle !== 'zones' ? `<li class="zpanelli">${panel}</li>` : '')}</ul>
+    ${st.zones.length ? '' : `<div class="card quickzones"><p>${T('Schneller Start: ein Bereich je Kategorie. Danach bringst du sie nur noch in die Reihenfolge deines Laufwegs.')}</p>
+      <button type="button" class="btn" data-act="zonesfromcats">${T('Bereiche aus Kategorien anlegen')}</button></div>`}`;
+}
+// Schneller Start für ein leeres Geschäft: ein Bereich je Kategorie (ohne „Sonstiges“), Name folgt der Kategorie (auto)
+function zonesFromCats(st) {
+  const made = CATS.filter((c) => c.id !== 'sonst').map((c) => ({ id: uid(), name: c.name, auto: true, cats: [c.id], prods: {}, rect: null }));
+  st.zones.push(...made);
+  ui.selZone = null; commit();
+  toast(T('{n} Bereiche angelegt', { n: made.length }), () => {
+    const ids = new Set(made.map((z) => z.id));
+    st.zones = st.zones.filter((z) => !ids.has(z.id)); commit();
+  });
 }
 
 function storesBack() {

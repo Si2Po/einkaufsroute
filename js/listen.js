@@ -125,6 +125,7 @@ function takeSel() {
 }
 // „Rückgängig“: die herausgenommenen Einträge an ihren alten Platz zurück. Nicht einfach den alten Stand einsetzen:
 // was inzwischen über den Abgleich dazukam oder sich geändert hat (z. B. von anderen Mitgliedern), muss bleiben.
+const deletedMsg = (its) => (its.length === 1 ? T('„{name}“ gelöscht', { name: its[0].name }) : T('{n} Einträge gelöscht', { n: its.length }));
 function putBack(before, ids) {
   const now = new Map(S.items.map((i) => [i.id, i]));
   const back = before.filter((i) => ids.has(i.id) || now.has(i.id)).map((i) => now.get(i.id) || i);
@@ -185,7 +186,7 @@ function deleteSel() {
   if (!selItems().length) return;
   const { its, before } = takeSel();
   selDone(); commit();
-  toast(its.length === 1 ? T('„{name}“ gelöscht', { name: its[0].name }) : T('{n} Einträge gelöscht', { n: its.length }), () => { if (S.listId === lid) { putBack(before, new Set(its.map((i) => i.id))); commit(); } });
+  toast(deletedMsg(its), () => { if (S.listId === lid) { putBack(before, new Set(its.map((i) => i.id))); commit(); } });
 }
 function moreSheet() {
   const done = S.items.filter((i) => i.done).length;

@@ -80,13 +80,18 @@ function filterChip(t) {
   }
   return `<button type="button" class="${cls}" data-act="m_tag" data-tag="${esc(t)}" aria-pressed="${on}"${extra}>${label}</button>`;
 }
+// Filter-Tags mit „+“ (neuer Tag). Erst, wenn es Essen gibt: vorher wäre unklar, wofür ★ und + sind.
+function mealTagBar() {
+  if (!meals().length) return '';
+  const plus = ui.ovTagInput
+    ? `<form id="mOvTagForm" class="tagadd" autocomplete="off"><input id="mOvTagNew" autofocus placeholder="${T('Neuer Tag')}" aria-label="${T('Neuer Tag')}" enterkeyhint="done"><button type="submit" class="chipbtn" aria-label="${T('Tag hinzufügen')}">✓</button></form>`
+    : `<button type="button" class="chip tagplus" data-act="m_ovtagplus" aria-label="${T('Neuen Tag anlegen')}">+</button>`;
+  return `<div class="chips mtags" role="group" aria-label="Tags">${allTags().map(filterChip).join('')}${plus}</div>`;
+}
 function viewMeals() {
-  const tags = allTags();
   return `<div class="edhead"><h2>${T('Essen')}</h2></div>
     ${meals().length ? `<input id="mealQ" type="search" class="notein catsearch" placeholder="${T('Essen oder Zutat suchen')}" aria-label="${T('Essen suchen')}" autocomplete="off" value="${esc(ui.mealQ)}">` : ''}
-    <div class="chips mtags" role="group" aria-label="Tags">${tags.map(filterChip).join('')}${ui.ovTagInput
-      ? `<form id="mOvTagForm" class="tagadd" autocomplete="off"><input id="mOvTagNew" autofocus placeholder="${T('Neuer Tag')}" aria-label="${T('Neuer Tag')}" enterkeyhint="done"><button type="submit" class="chipbtn" aria-label="${T('Tag hinzufügen')}">✓</button></form>`
-      : `<button type="button" class="chip tagplus" data-act="m_ovtagplus" aria-label="${T('Neuen Tag anlegen')}">+</button>`}</div>
+    ${mealTagBar()}
     <div class="actions mact">${meals().length ? `<button type="button" class="btn" data-act="m_random">${T('Zufälliges Essen')}</button>` : ''}<button type="button" class="btn ghost" data-act="m_new">${T('+ Neues Essen')}</button></div>
     ${introCard('meals') /* Einführung (hilfe.js) */}
     <div id="mealList">${mealListHtml()}</div>`;

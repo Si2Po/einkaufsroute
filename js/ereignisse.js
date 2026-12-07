@@ -359,7 +359,13 @@ document.addEventListener('click', (e) => {
     case 'delitem': clearTimeout(ui.pending.get(id)); ui.pending.delete(id); S.items = S.items.filter((i) => i.id !== id); commit(); break;
     case 'closedlg': break;
     case 'showdone': ui.showDone = !ui.showDone; render(); break;
-    case 'cleardone': S.items = S.items.filter((i) => !i.done); commit(); break;
+    case 'cleardone': { // mit „Rückgängig“ (putBack in js/listen.js behält, was inzwischen dazukam)
+      const before = S.items.slice(), gone = S.items.filter((i) => i.done), lid = S.listId;
+      if (!gone.length) break;
+      S.items = S.items.filter((i) => !i.done); commit();
+      toast(deletedMsg(gone), () => { if (S.listId === lid) { putBack(before, new Set(gone.map((i) => i.id))); commit(); } });
+      break;
+    }
     case 'resetdone': S.items.forEach((i) => markDone(i, false)); commit(); break;
     case 'secpick': { // Abschnitt antippen: Neues landet dort (nochmal antippen: wieder oben ohne Abschnitt)
       if (lpFired) { lpFired = false; break; }
@@ -436,6 +442,7 @@ document.addEventListener('click', (e) => {
       const z = { id: uid(), name: T('Bereich {n}', { n: st.zones.length + 1 }), auto: true, cats: [], prods: {}, rect: null }; // auto: Name folgt den Kategorien
       st.zones.push(z); ui.selZone = z.id; ui.drawing = !!S.showPlan; commit(); break;
     }
+    case 'zonesfromcats': zonesFromCats(st); break;
     case 'selzone':
       if (lpFired) { lpFired = false; break; }
       if (Date.now() - ui.justDrew < 400) break;
