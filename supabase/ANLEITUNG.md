@@ -25,7 +25,7 @@ Schritte mit „nein“ in der letzten Spalte fehlen noch. Kommt eine neue Ände
 | 9 | `schritte/gruppen_rechte.sql` (nur Verwalter lädt ein und entfernt, Benutzernamen) | 0.8.1 | ja |
 | 10 | `schritte/abgehakt_zeit.sql` (Gast und Uhr merken sich, wann abgehakt wurde) | 0.8.2 | ja |
 | 11 | `schritte/siri_sprache.sql` (Siri antwortet auch auf Englisch) | 0.9.0 | ja |
-| 12 | `schritte/push.sql` (Mitteilungen aufs Handy) + Server-Funktion `functions/push` | 0.12.0 | nein |
+| 12 | `schritte/push.sql` (Mitteilungen aufs Handy) + Server-Funktion `functions/push` | 0.12.0 | ja |
 
 Schritt 12 braucht zusätzlich die Server-Funktion `functions/push` (Supabase → Edge Functions, Name `push`). Einen Schlüssel muss man dafür nicht eintragen: Die Funktion erzeugt ihn beim ersten Aufruf selbst und legt ihn in `push_keys` ab.
 
