@@ -6,7 +6,8 @@ In diesem Ordner:
 - **`passwort_setzen.sql`**: Vorlage, wenn jemand sein Passwort vergessen hat.
 
 ## A. Bestehende Datenbank (das echte Projekt)
-Alle Schritte sind ausgeführt. Kommt eine neue Änderung dazu, steht sie unten in der Liste, und du führst nur diese aus:
+Schritte mit „nein“ in der letzten Spalte fehlen noch. Kommt eine neue Änderung dazu, steht sie unten in der Liste, und du führst nur diese aus
+(oder Claude erledigt es über den Zugang `supabase-einkauf`, siehe `.mcp.json` im Ordner darüber):
 1. Supabase → **SQL Editor** → „New query“.
 2. Den kompletten Inhalt der Datei einfügen und **Run** drücken.
 3. Erwartet: „Success. No rows returned“.
@@ -24,6 +25,9 @@ Alle Schritte sind ausgeführt. Kommt eine neue Änderung dazu, steht sie unten 
 | 9 | `schritte/gruppen_rechte.sql` (nur Verwalter lädt ein und entfernt, Benutzernamen) | 0.8.1 | ja |
 | 10 | `schritte/abgehakt_zeit.sql` (Gast und Uhr merken sich, wann abgehakt wurde) | 0.8.2 | ja |
 | 11 | `schritte/siri_sprache.sql` (Siri antwortet auch auf Englisch) | 0.9.0 | ja |
+| 12 | `schritte/push.sql` (Mitteilungen aufs Handy) + Server-Funktion `functions/push` | 0.12.0 | nein |
+
+Schritt 12 braucht zusätzlich die Server-Funktion `functions/push` (Supabase → Edge Functions, Name `push`). Einen Schlüssel muss man dafür nicht eintragen: Die Funktion erzeugt ihn beim ersten Aufruf selbst und legt ihn in `push_keys` ab.
 
 Fehlt ein Schritt, läuft die App trotzdem; nur die jeweilige Funktion geht dann nicht und die App weist darauf hin.
 

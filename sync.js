@@ -282,9 +282,15 @@ async function pushChanges(g, cur) {
     }
     await flush();
   };
+  // Neue, offene Einträge merken, um den anderen Bescheid zu geben (mitteilungen.js). Nicht beim allerersten Hochladen
+  // in eine Gruppe (z. B. neues Konto, Sicherung geladen): Das wäre alles auf einmal und nichts davon wirklich neu.
+  const firstUpload = !Object.keys(known).length;
+  const news = firstUpload ? [] : rows.filter((r) => r.row.kind === 'item' && !known[r.row.id] && !r.row.deleted && !r.row.data.done)
+    .map((r) => ({ name: r.row.data.name || '', l: r.row.data._list }));
   // Kaufhistorie getrennt und zuletzt: Kennt die Datenbank „hist“ noch nicht (historie.sql nicht ausgeführt),
   // lehnt sie nur diese Zeilen ab, und der übrige Abgleich läuft normal weiter. Bis zum nächsten Start nicht erneut versuchen.
   await send(rows.filter((r) => r.row.kind !== 'hist'));
+  if (typeof pushNotify === 'function') pushNotify(g, news);
   try { await send(rows.filter((r) => r.row.kind === 'hist')); } catch (e) {
     batch = []; size = 0;
     if (isOffline(e) || e.status !== 400) throw e;
@@ -571,6 +577,7 @@ function accountPage(msg) {
       <button type="button" class="btn ghost" data-act="acc_newgroup">${T('+ Neue Gruppe')}</button>
       <button type="button" class="btn ghost" data-act="acc_joinsheet">${T('Einladung annehmen')}</button>
     </div>
+    ${typeof pushRow === 'function' ? pushRow() : ''}
     <div class="sheettitle" style="margin-top:16px">Siri</div>
     <div class="group"><button type="button" class="sheetbtn" data-act="siripage"><span>${T('Mit Siri hinzufügen')}</span><small>›</small></button></div>
     ${dataRow}
