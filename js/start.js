@@ -28,6 +28,10 @@
   if (S.storeId !== null && !S.stores.find((s) => s.id === S.storeId)) S.storeId = S.stores[0]?.id || null; // fehlt oder gelöscht
   save();
   render();
+  // App verlassen: vorgemerktes Speichern sofort erledigen (das iPhone beendet Web-Apps im Hintergrund oft ohne Vorwarnung).
+  // Steht nach finishAll (js/ereignisse.js), damit auch das gerade Abgehakte mitkommt.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+  window.addEventListener('pagehide', () => flushSave());
   addFromLink(); // Kurzbefehl / Siri: ?neu=…
   autoStore(); // Geschäft nach Standort (geschaefte.js), nur mit Schalter
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

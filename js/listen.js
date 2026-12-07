@@ -123,6 +123,14 @@ function takeSel() {
   its.forEach((i) => { clearTimeout(ui.pending.get(i.id)); ui.pending.delete(i.id); });
   return { its, before };
 }
+// „Rückgängig“: die herausgenommenen Einträge an ihren alten Platz zurück. Nicht einfach den alten Stand einsetzen:
+// was inzwischen über den Abgleich dazukam oder sich geändert hat (z. B. von anderen Mitgliedern), muss bleiben.
+function putBack(before, ids) {
+  const now = new Map(S.items.map((i) => [i.id, i]));
+  const back = before.filter((i) => ids.has(i.id) || now.has(i.id)).map((i) => now.get(i.id) || i);
+  const seen = new Set(back.map((i) => i.id));
+  S.items = back.concat(S.items.filter((i) => !seen.has(i.id)));
+}
 // Ausgewählte Einträge auf eine andere Liste verschieben. Abschnitt und eigene Reihenfolge gehören zur alten Liste und fallen weg.
 function moveSelTo(listId) {
   const to = S.lists.find((l) => l.id === listId), from = S.listId;
@@ -134,7 +142,7 @@ function moveSelTo(listId) {
   toast(T('{n} → „{list}“', { n: selLabel(its), list: to.name }), () => {
     if (S.listId !== from) return;
     to.items = to.items.filter((i) => !ids.has(i.id));
-    S.items = before; commit();
+    putBack(before, ids); commit();
   });
 }
 // Als Zutaten übernehmen (Name und Menge; schon vorhandene Zutaten nicht doppelt). Die Einträge bleiben auf der Liste
@@ -177,7 +185,7 @@ function deleteSel() {
   if (!selItems().length) return;
   const { its, before } = takeSel();
   selDone(); commit();
-  toast(its.length === 1 ? T('„{name}“ gelöscht', { name: its[0].name }) : T('{n} Einträge gelöscht', { n: its.length }), () => { if (S.listId === lid) { S.items = before; commit(); } });
+  toast(its.length === 1 ? T('„{name}“ gelöscht', { name: its[0].name }) : T('{n} Einträge gelöscht', { n: its.length }), () => { if (S.listId === lid) { putBack(before, new Set(its.map((i) => i.id))); commit(); } });
 }
 function moreSheet() {
   const done = S.items.filter((i) => i.done).length;

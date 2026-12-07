@@ -294,8 +294,12 @@ async function pushChanges(g, cur) {
 }
 
 // ---------- Dokumente -> lokale Daten (je Gruppe) ----------
+// Mit 60 s Überlappung: Die Datenbank stempelt updated_at beim Beginn einer Speicherung (now()). Wird eine Speicherung erst nach
+// unserer Abfrage fertig, kann ihr Stempel älter sein als der Stand, den wir uns gemerkt haben. Doppelt Geholtes überspringt applyRows.
+const OVERLAP = 60000;
 async function pullRows(g) {
-  const cursor = gsOf(g).cursor, rows = [];
+  const c = gsOf(g).cursor, t = c ? Date.parse(c) : NaN;
+  const cursor = c && !isNaN(t) ? new Date(t - OVERLAP).toISOString() : c, rows = [];
   for (let off = 0; ; off += 500) {
     const q = `/rest/v1/docs?select=*&household_id=eq.${g}` + (cursor ? `&updated_at=gte.${encodeURIComponent(cursor)}` : '') + `&order=updated_at.asc,id.asc&limit=500&offset=${off}`;
     const page = await api(q);
@@ -426,6 +430,8 @@ async function syncRun() {
     }
     sync.legacyHid = null;
     if (assignGroups(S.lastGroup && groups.includes(S.lastGroup) ? S.lastGroup : (S.catGroup || personalGroup()))) { sync.dirty = true; changed = true; }
+    // Daten erst sicher speichern: pushChanges merkt sich den Abgleich-Stand sofort (persistSync)
+    await (changed ? writeState() : flushSave());
     // Hochladen
     const v0 = sync.ver;
     if (sync.dirty) {
@@ -451,7 +457,9 @@ async function syncRun() {
     }
     purgeDaily(); // läuft nebenher, Ergebnis egal
     if (await siriTake()) changed = true; // Siri-Eingang (siri.js): setzt sync.dirty, der nächste Durchgang lädt die Einträge hoch
-    if (changed) { sync.quiet = true; save(); }
+    // Reihenfolge wichtig: erst die Daten fertig speichern, dann den Abgleich-Stand. Andersherum könnte ein Abbruch dazwischen
+    // (iPhone beendet die App im Hintergrund) neue Einträge anderer hier „vergessen“; der nächste Durchgang hielte sie für gelöscht.
+    if (changed) { sync.quiet = true; await saveNow(); }
     persistSync();
     sync.status = 'ok'; sync.err = ''; sync.last = Date.now();
     if (changed) renderSoon();

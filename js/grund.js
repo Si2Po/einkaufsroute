@@ -317,9 +317,10 @@ function snapshot() {
   delete snap.items;
   return snap;
 }
-let saveTimer;
+let saveTimer = null;
 // Zustand in IndexedDB schreiben (geht das nicht: localStorage); fertig, wenn die Daten wirklich gespeichert sind
 async function writeState() {
+  clearTimeout(saveTimer); saveTimer = null;
   try {
     const db = await openDb();
     await new Promise((ok, fail) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(snapshot(), KEY); tx.oncomplete = ok; tx.onerror = () => fail(tx.error); });
@@ -335,9 +336,11 @@ function save() {
 // Sofort speichern und warten, bis es fertig ist (vor einem Neuladen, z. B. beim Sprachwechsel)
 async function saveNow() {
   if (window.syncHook) window.syncHook();
-  clearTimeout(saveTimer);
   await writeState();
 }
+// Ein vorgemerktes Speichern sofort erledigen. Wichtig vor dem Merken des Abgleich-Stands (sync.js): Der darf nie weiter sein
+// als die gespeicherten Daten, sonst hält das Gerät nach einem Neustart fehlende Einträge für gelöscht und löscht sie überall.
+const flushSave = () => (saveTimer ? writeState() : Promise.resolve());
 
 // ---------- Startdaten ----------
 // Neue Nutzer starten leer: keine Beispiel-Einträge, -Essen oder -Geschäfte. Stattdessen erklären kurze Willkommens-Hinweise
